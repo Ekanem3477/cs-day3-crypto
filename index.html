@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>CS-Sprint Crypto Tracker</title>
+    <style>
+        body {
+            font-family: Arial;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #0f172a;
+            color: #e2e8f0;
+        }
+        h1 { 
+            color: #f59e0b; 
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        .subtitle {
+            text-align: center;
+            opacity: 0.6;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        .coin {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 12px;
+            padding: 20px;
+            margin: 15px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .coin-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        .coin img { width: 40px; height: 40px; }
+        .coin-name { font-size: 18px; font-weight: bold; }
+        .coin-symbol { opacity: 0.6; font-size: 14px; }
+        .price { 
+            font-size: 24px; 
+            font-weight: bold;
+            color: #22c55e;
+        }
+        .change { font-size: 14px; margin-top: 4px; }
+        .up { color: #22c55e; }
+        .down { color: #ef4444; }
+        #lastUpdate {
+            text-align: center;
+            margin-top: 20px;
+            opacity: 0.5;
+            font-size: 12px;
+        }
+        .loading { text-align: center; padding: 40px; opacity: 0.6; }
+    </style>
+</head>
+<body>
+    <h1>₿ CS-Sprint Crypto Tracker</h1>
+    <div class="subtitle">Live prices • Auto-refreshes every 30s</div>
+    
+    <div id="prices" class="loading">Loading prices...</div>
+    <div id="lastUpdate"></div>
+
+    <script>
+        const COINS = ['bitcoin', 'ethereum', 'solana', 'binancecoin', 'cardano'];
+        
+        async function getPrices() {
+            const pricesDiv = document.getElementById('prices');
+            
+            try {
+                const url = `https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=${COINS.join(',')}&order=market_cap_desc`;
+                const response = await fetch(url);
+                const data = await response.json();
+
+                pricesDiv.innerHTML = '';
+                
+                data.forEach(coin => {
+                    const change = coin.price_change_percentage_24h;
+                    const changeClass = change >= 0 ? 'up' : 'down';
+                    const changeSymbol = change >= 0 ? '▲' : '▼';
+                    
+                    pricesDiv.innerHTML += `
+                        <div class="coin">
+                            <div class="coin-info">
+                                <img src="${coin.image}" alt="${coin.name}">
+                                <div>
+                                    <div class="coin-name">${coin.name}</div>
+                                    <div class="coin-symbol">${coin.symbol.toUpperCase()}</div>
+                                </div>
+                            </div>
+                            <div style="text-align: right;">
+                                <div class="price">$${coin.current_price.toLocaleString()}</div>
+                                <div class="change ${changeClass}">
+                                    ${changeSymbol} ${Math.abs(change).toFixed(2)}%
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                document.getElementById('lastUpdate').innerHTML = 
+                    `Last updated: ${new Date().toLocaleTimeString()}`;
+
+            } catch (error) {
+                pricesDiv.innerHTML = '<div class="loading">Error loading prices. Refresh page.</div>';
+            }
+        }
+
+        // Load immediately + refresh every 30 seconds
+        getPrices();
+        setInterval(getPrices, 30000);
+    </script>
+</body>
+</html>
